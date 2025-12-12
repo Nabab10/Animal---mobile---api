@@ -32,15 +32,9 @@ deploy:
   stage: deploy
   only:
     - master
-    - bovin_mobile
   script:
     - |
-      # Sélection du dossier de déploiement en fonction de la branche
-      if [ "$CI_COMMIT_REF_NAME" == "master" ]; then
-        TARGET_DIR="/var/www/bovin_mobile"
-      else
-        TARGET_DIR="/var/www/test-bovin_mobile"
-      fi
+      TARGET_DIR="/var/www/bovin_mobile_api"
 
       echo "Déploiement dans $TARGET_DIR ..."
 
@@ -49,7 +43,7 @@ deploy:
 
         echo '--- Mise à jour du code ---'
         cd $TARGET_DIR
-        git pull origin $CI_COMMIT_REF_NAME
+        git pull origin master
 
         echo '--- Installation dépendances ---'
         composer install --no-dev --optimize-autoloader
