@@ -15,15 +15,20 @@ use App\Mail\VerificationCodeMail;
 
 class AuthController extends Controller
 {
-  
+
     public function login(Request $request)
     {
+        Log::info('in');
+        Log::info($request->all());
         $request->validate([
             'identifier' => 'required|string',
             'password' => 'required|string',
+            'login_type' => 'required|in:email,phone',
         ], [
             'identifier.required' => "L'email ou le numéro de téléphone est obligatoire.",
             'password.required' => "Le mot de passe est obligatoire.",
+            'login_type.required' => "Le type de connexion est obligatoire.",
+            'login_type.in' => "Le type de connexion doit être 'email' ou 'phone'.",
         ]);
 
         try {
@@ -31,12 +36,10 @@ class AuthController extends Controller
 
             $identifier = $request->identifier;
             $password = $request->password;
-            $isEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL);
-          
-            if ($isEmail) {
-              
-                $user = User::where('email', $identifier)->first();
+            $loginType = $request->login_type;
 
+            if ($loginType === 'email') {
+                $user = User::where('email', $identifier)->first();
                 if (!$user || !Hash::check($password, $user->password)) {
                     DB::rollBack();
                     return response()->json([
@@ -44,7 +47,6 @@ class AuthController extends Controller
                         'message' => 'Identifiants incorrects',
                     ], 401);
                 }
-
                 if (!$user->email) {
                     DB::rollBack();
                     return response()->json([
@@ -53,7 +55,7 @@ class AuthController extends Controller
                     ], 400);
                 }
 
-              
+                // Générer le code de vérification
                 $verificationCode = str_pad(rand(0, 99999), 5, '0', STR_PAD_LEFT);
                 $verificationToken = bin2hex(random_bytes(32));
                 $codeHash = hash('sha256', $verificationCode . $user->id . config('app.key'));
@@ -68,7 +70,7 @@ class AuthController extends Controller
                     'login_type' => 'email',
                 ], now()->addMinutes(5));
 
-                // Envoyer le code par email
+
                 try {
                     $userName = trim(($user->prenom ?? '') . ' ' . ($user->nom ?? ''));
                     Mail::to($user->email)->send(new VerificationCodeMail($verificationCode, $userName));
@@ -77,7 +79,7 @@ class AuthController extends Controller
                     return response()->json([
                         'success' => true,
                         'requires_verification' => true,
-                        'verification_token' => $verificationToken, 
+                        'verification_token' => $verificationToken,
                         'message' => 'Un code de vérification a été envoyé à votre adresse email.',
                         'email' => $this->maskEmail($user->email),
                     ], 200);
@@ -92,13 +94,12 @@ class AuthController extends Controller
             } else {
                 // Connexion par téléphone - connexion directe (pas de code)
                 $phoneDigits = preg_replace('/[^0-9]/', '', $identifier);
-
                 if (strlen($phoneDigits) !== 10) {
                     return response()->json([
                         'success' => false,
-                        'message' => "Le numéro de téléphone doit contenir exactement 10 chiffres (format: 01XXXXXXXX).",
+                        'message' => "Le numéro de téléphone n'est pas valide.",
                         'errors' => [
-                            'identifier' => ["Le numéro de téléphone doit contenir exactement 10 chiffres (format: 01XXXXXXXX)."]
+                            'identifier' => ["Le numéro de téléphone n'est pas valide"]
                         ]
                     ], 422);
                 }
@@ -128,6 +129,9 @@ class AuthController extends Controller
 
                 DB::commit();
 
+                // Charger les rôles de l'utilisateur
+                $user->load('roles');
+
                 return response()->json([
                     'success' => true,
                     'requires_verification' => false,
@@ -140,6 +144,7 @@ class AuthController extends Controller
                         'prenom' => $user->prenom,
                         'email' => $user->email,
                         'telephone' => $user->telephone,
+                        'roles' => $user->roles->pluck('name')->toArray(),
                     ],
                 ], 200);
             }
@@ -179,7 +184,7 @@ class AuthController extends Controller
             if (!$verificationData) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Code expiré ou token invalide. Veuillez demander un nouveau code.',
+                    'message' => 'Code expiré . Veuillez demander un nouveau code.',
                 ], 400);
             }
 
@@ -191,7 +196,6 @@ class AuthController extends Controller
             if ($attempts >= 5) {
                 Cache::forget($cacheKey);
                 Cache::put('verification_attempts_' . $userId, true, now()->addMinutes(15));
-
                 return response()->json([
                     'success' => false,
                     'message' => 'Trop de tentatives échouées. Veuillez vous reconnecter et demander un nouveau code.',
@@ -203,7 +207,7 @@ class AuthController extends Controller
             if ($isBlocked) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Compte temporairement bloqué suite à trop de tentatives. Veuillez réessayer dans quelques minutes.',
+                    'message' => ' Trop de tentatives. Veuillez réessayer dans quelques minutes.',
                 ], 429);
             }
 
@@ -238,6 +242,9 @@ class AuthController extends Controller
             // Créer le token Passport
             $token = $user->createToken('Bovin API Token')->accessToken;
 
+            // Charger les rôles de l'utilisateur
+            $user->load('roles');
+
             // Nettoyer les données de vérification
             Cache::forget($cacheKey);
             Cache::forget('verification_attempts_' . $userId);
@@ -253,6 +260,7 @@ class AuthController extends Controller
                     'prenom' => $user->prenom,
                     'email' => $user->email,
                     'telephone' => $user->telephone,
+                    'roles' => $user->roles->pluck('name')->toArray(),
                 ],
             ], 200);
         } catch (Exception $e) {
@@ -286,7 +294,7 @@ class AuthController extends Controller
             if ($resendAttempts >= 3) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Vous avez atteint la limite de renvois de code. Veuillez réessayer dans quelques minutes.',
+                    'message' => 'Limite atteint . Veuillez réessayer dans quelques minutes.',
                 ], 429);
             }
 
@@ -404,6 +412,9 @@ class AuthController extends Controller
     {
         try {
             $user = $request->user();
+            
+            // Charger les rôles de l'utilisateur
+            $user->load('roles');
 
             return response()->json([
                 'success' => true,
@@ -413,6 +424,7 @@ class AuthController extends Controller
                     'prenom' => $user->prenom,
                     'email' => $user->email,
                     'telephone' => $user->telephone,
+                    'roles' => $user->roles->pluck('name')->toArray(),
                 ],
             ], 200);
         } catch (Exception $e) {

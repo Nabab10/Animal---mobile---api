@@ -71,21 +71,30 @@ class FermeController extends Controller
     }
 
     /**
-     * Lister les fermes de l'utilisateur connecté
+     * Lister les fermes
+     * - Technicien : voit toutes les fermes
+     * - Fermier : voit uniquement ses propres fermes
      */
     public function index(Request $request)
     {
         try {
             $user = $request->user();
 
-            $fermes = Ferme::where('user_id', $user->id)
-                ->orderBy('created_at', 'desc')
-                ->get();
+            // Vérifier le rôle de l'utilisateur
+            if ($user->hasRole('technicien')) {
+                $fermes = Ferme::with('user:id,nom,prenom,email,telephone')
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+            } else {
+                $fermes = Ferme::where('user_id', $user->id)
+                    ->orderBy('created_at', 'desc')
+                    ->get();
+            }
 
             return response()->json([
                 'success' => true,
-                'data' => $fermes->map(function ($ferme) {
-                    return [
+                'data' => $fermes->map(function ($ferme) use ($user) {
+                    $data = [
                         'id' => $ferme->id,
                         'nom' => $ferme->nom,
                         'latitude' => $ferme->latitude,
@@ -93,6 +102,19 @@ class FermeController extends Controller
                         'created_at' => $ferme->created_at,
                         'updated_at' => $ferme->updated_at,
                     ];
+
+                    // Si technicien, inclure les informations du propriétaire
+                    if ($user->hasRole('technicien') && $ferme->relationLoaded('user')) {
+                        $data['proprietaire'] = [
+                            'id' => $ferme->user->id,
+                            'nom' => $ferme->user->nom,
+                            'prenom' => $ferme->user->prenom,
+                            'email' => $ferme->user->email,
+                            'telephone' => $ferme->user->telephone,
+                        ];
+                    }
+
+                    return $data;
                 }),
                 'count' => $fermes->count(),
             ], 200);
@@ -108,6 +130,8 @@ class FermeController extends Controller
 
     /**
      * Mettre à jour une ferme
+     * - Technicien : peut modifier toutes les fermes
+     * - Fermier : peut modifier uniquement ses propres fermes
      */
     public function update(Request $request, $id)
     {
@@ -126,20 +150,36 @@ class FermeController extends Controller
 
         try {
             DB::beginTransaction();
-
             $user = $request->user();
-
-            // Vérifier que la ferme existe et appartient à l'utilisateur connecté
-            $ferme = Ferme::where('id', $id)
-                ->where('user_id', $user->id)
-                ->first();
-
+           
+            $ferme = Ferme::find($id);
             if (!$ferme) {
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
-                    'message' => 'Ferme non trouvée ou vous n\'avez pas la permission de la modifier.',
+                    'message' => 'Ferme non trouvée.',
                 ], 404);
+            }
+
+            // Vérifier les permissions selon le rôle
+            if ($user->hasRole('technicien')) {
+                // Technicien : peut modifier toutes les fermes
+            } elseif ($user->hasRole('fermier')) {
+                // Fermier : peut modifier uniquement ses propres fermes
+                if ($ferme->user_id !== $user->id) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Vous n\'avez pas la permission de modifier cette ferme.',
+                    ], 403);
+                }
+            } else {
+                // Utilisateur sans rôle défini
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Rôle non défini. Accès refusé.',
+                ], 403);
             }
 
             // Mettre à jour uniquement les champs fournis

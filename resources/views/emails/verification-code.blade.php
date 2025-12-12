@@ -14,6 +14,6 @@ Ce code est valide pendant **5 minutes**. Ne partagez jamais ce code avec quelqu
 Si vous n'avez pas demandé ce code, veuillez ignorer cet email.
 
 Merci,<br>
-Bovin
+L'équipe technique
 </x-mail::message>
 
