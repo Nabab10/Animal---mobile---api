@@ -23,6 +23,16 @@ class RoleSeeder extends Seeder
             ['name' => 'fermier'],
             ['guard_name' => 'api']
         );
+         // Créer le rôle Fermier
+        Role::firstOrCreate(
+            ['name' => 'chercheur'],
+            ['guard_name' => 'api']
+        );
+          Role::firstOrCreate(
+            ['name' => 'admin'],
+            ['guard_name' => 'api']
+        );
+
 
         $this->command->info('Rôles créés avec succès : technicien, fermier');
     }

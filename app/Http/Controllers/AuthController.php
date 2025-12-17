@@ -33,7 +33,6 @@ class AuthController extends Controller
 
         try {
             DB::beginTransaction();
-
             $identifier = $request->identifier;
             $password = $request->password;
             $loginType = $request->login_type;
@@ -54,7 +53,6 @@ class AuthController extends Controller
                         'message' => 'Aucun email associé à ce compte.',
                     ], 400);
                 }
-
                 // Générer le code de vérification
                 $verificationCode = str_pad(rand(0, 99999), 5, '0', STR_PAD_LEFT);
                 $verificationToken = bin2hex(random_bytes(32));
@@ -239,10 +237,8 @@ class AuthController extends Controller
                 ], 404);
             }
 
-            // Créer le token Passport
+          
             $token = $user->createToken('Bovin API Token')->accessToken;
-
-            // Charger les rôles de l'utilisateur
             $user->load('roles');
 
             // Nettoyer les données de vérification
@@ -287,7 +283,7 @@ class AuthController extends Controller
         ]);
 
         try {
-            // Rate limiting pour le renvoi
+           
             $resendAttemptsKey = 'resend_code_attempts_' . request()->ip();
             $resendAttempts = Cache::get($resendAttemptsKey, 0);
 
