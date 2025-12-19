@@ -12,6 +12,9 @@ class Ferme extends Model
     protected $fillable = [
         'user_id',
         'nom',
+        'commune',
+        'ville',
+        'departement',
         'latitude',
         'longitude',
     ];

@@ -16,12 +16,25 @@ class FermeController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'nom' => 'nullable|string|max:255',
+            'nom' => 'required|string|max:255',
+            'commune' => 'required|string|max:255',
+            'ville' => 'required|string|max:255',
+            'departement' => 'required|string|max:255',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
         ], [
+            'nom.required' => 'Le nom de la ferme est requis.',
             'nom.string' => 'Le nom doit être une chaîne de caractères.',
             'nom.max' => 'Le nom ne doit pas dépasser 255 caractères.',
+            'commune.required' => 'La commune est requise.',
+            'commune.string' => 'La commune doit être une chaîne de caractères.',
+            'commune.max' => 'La commune ne doit pas dépasser 255 caractères.',
+            'ville.required' => 'La ville est requise.',
+            'ville.string' => 'La ville doit être une chaîne de caractères.',
+            'ville.max' => 'La ville ne doit pas dépasser 255 caractères.',
+            'departement.required' => 'Le département est requis.',
+            'departement.string' => 'Le département doit être une chaîne de caractères.',
+            'departement.max' => 'Le département ne doit pas dépasser 255 caractères.',
             'latitude.numeric' => 'La latitude doit être un nombre.',
             'latitude.between' => 'La latitude doit être entre -90 et 90.',
             'longitude.numeric' => 'La longitude doit être un nombre.',
@@ -30,25 +43,28 @@ class FermeController extends Controller
 
         try {
             DB::beginTransaction();
-
             $user = $request->user();
-
-            // Créer la ferme liée à l'utilisateur connecté
-            $ferme = Ferme::create([
+            $validatedData = $request->only(['nom', 'commune', 'ville', 'departement', 'latitude', 'longitude']);
+            
+            if (isset($validatedData['latitude'])) {
+                $validatedData['latitude'] = $validatedData['latitude'] ? (float) $validatedData['latitude'] : null;
+            }
+            if (isset($validatedData['longitude'])) {
+                $validatedData['longitude'] = $validatedData['longitude'] ? (float) $validatedData['longitude'] : null;
+            }
+            $ferme = Ferme::create(array_merge($validatedData, [
                 'user_id' => $user->id,
-                'nom' => $request->nom,
-                'latitude' => $request->latitude,
-                'longitude' => $request->longitude,
-            ]);
-
+            ]));
             DB::commit();
-
             return response()->json([
                 'success' => true,
                 'message' => 'Ferme créée avec succès.',
                 'data' => [
                     'id' => $ferme->id,
                     'nom' => $ferme->nom,
+                    'commune' => $ferme->commune,
+                    'ville' => $ferme->ville,
+                    'departement' => $ferme->departement,
                     'latitude' => $ferme->latitude,
                     'longitude' => $ferme->longitude,
                     'user_id' => $ferme->user_id,
@@ -62,14 +78,12 @@ class FermeController extends Controller
                 'trace' => $e->getTraceAsString(),
                 'input' => $request->all()
             ]);
-
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la création de la ferme. Veuillez réessayer.',
             ], 500);
         }
     }
-
     /**
      * Lister les fermes
      * - Technicien : voit toutes les fermes
@@ -79,9 +93,9 @@ class FermeController extends Controller
     {
         try {
             $user = $request->user();
+            $canViewAll = !$user->hasRole('fermier');
 
-            // Vérifier le rôle de l'utilisateur
-            if ($user->hasRole('technicien')) {
+            if ($canViewAll) {
                 $fermes = Ferme::with('user:id,nom,prenom,email,telephone')
                     ->orderBy('created_at', 'desc')
                     ->get();
@@ -93,18 +107,20 @@ class FermeController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data' => $fermes->map(function ($ferme) use ($user) {
+                'data' => $fermes->map(function ($ferme) use ($user, $canViewAll) {
                     $data = [
                         'id' => $ferme->id,
                         'nom' => $ferme->nom,
+                        'commune' => $ferme->commune,
+                        'ville' => $ferme->ville,
+                        'departement' => $ferme->departement,
                         'latitude' => $ferme->latitude,
                         'longitude' => $ferme->longitude,
                         'created_at' => $ferme->created_at,
                         'updated_at' => $ferme->updated_at,
                     ];
-
-                    // Si technicien, inclure les informations du propriétaire
-                    if ($user->hasRole('technicien') && $ferme->relationLoaded('user')) {
+                  
+                    if ($canViewAll && $ferme->relationLoaded('user')) {
                         $data['proprietaire'] = [
                             'id' => $ferme->user->id,
                             'nom' => $ferme->user->nom,
@@ -113,14 +129,12 @@ class FermeController extends Controller
                             'telephone' => $ferme->user->telephone,
                         ];
                     }
-
                     return $data;
                 }),
                 'count' => $fermes->count(),
             ], 200);
         } catch (Exception $e) {
             Log::error('Erreur lors de la récupération des fermes : ' . $e->getMessage());
-
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors de la récupération des fermes.',
@@ -137,11 +151,20 @@ class FermeController extends Controller
     {
         $request->validate([
             'nom' => 'nullable|string|max:255',
+            'commune' => 'nullable|string|max:255',
+            'ville' => 'nullable|string|max:255',
+            'departement' => 'nullable|string|max:255',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
         ], [
             'nom.string' => 'Le nom doit être une chaîne de caractères.',
             'nom.max' => 'Le nom ne doit pas dépasser 255 caractères.',
+            'commune.string' => 'La commune doit être une chaîne de caractères.',
+            'commune.max' => 'La commune ne doit pas dépasser 255 caractères.',
+            'ville.string' => 'La ville doit être une chaîne de caractères.',
+            'ville.max' => 'La ville ne doit pas dépasser 255 caractères.',
+            'departement.string' => 'Le département doit être une chaîne de caractères.',
+            'departement.max' => 'Le département ne doit pas dépasser 255 caractères.',
             'latitude.numeric' => 'La latitude doit être un nombre.',
             'latitude.between' => 'La latitude doit être entre -90 et 90.',
             'longitude.numeric' => 'La longitude doit être un nombre.',
@@ -161,11 +184,8 @@ class FermeController extends Controller
                 ], 404);
             }
 
-            // Vérifier les permissions selon le rôle
             if ($user->hasRole('technicien')) {
-                // Technicien : peut modifier toutes les fermes
             } elseif ($user->hasRole('fermier')) {
-                // Fermier : peut modifier uniquement ses propres fermes
                 if ($ferme->user_id !== $user->id) {
                     DB::rollBack();
                     return response()->json([
@@ -174,24 +194,21 @@ class FermeController extends Controller
                     ], 403);
                 }
             } else {
-                // Utilisateur sans rôle défini
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
                     'message' => 'Rôle non défini. Accès refusé.',
                 ], 403);
             }
-
-            // Mettre à jour uniquement les champs fournis
-            if ($request->has('nom')) {
-                $ferme->nom = $request->nom;
-            }
-            if ($request->has('latitude')) {
-                $ferme->latitude = $request->latitude;
-            }
-            if ($request->has('longitude')) {
-                $ferme->longitude = $request->longitude;
-            }
+        
+            $ferme->fill($request->only([
+                'nom',
+                'commune',
+                'ville',
+                'departement',
+                'latitude',
+                'longitude',
+            ]));
 
             $ferme->save();
 
@@ -203,6 +220,9 @@ class FermeController extends Controller
                 'data' => [
                     'id' => $ferme->id,
                     'nom' => $ferme->nom,
+                    'commune' => $ferme->commune,
+                    'ville' => $ferme->ville,
+                    'departement' => $ferme->departement,
                     'latitude' => $ferme->latitude,
                     'longitude' => $ferme->longitude,
                     'user_id' => $ferme->user_id,

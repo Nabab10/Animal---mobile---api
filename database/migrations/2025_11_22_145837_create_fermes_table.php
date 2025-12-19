@@ -14,7 +14,10 @@ return new class extends Migration
         Schema::create('fermes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->string('nom')->nullable();
+            $table->string('nom');
+            $table->string('commune')->nullable();
+            $table->string('ville')->nullable();
+            $table->string('departement')->nullable();
             $table->decimal('latitude', 10, 7)->nullable();
             $table->decimal('longitude', 10, 7)->nullable();
             $table->timestamps();

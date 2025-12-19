@@ -20,6 +20,7 @@ class UserSeeder extends Seeder
                 'password' => 'password123',
                 'role' => 'admin',
             ],
+            
             // 6 fermiers
             [
                 'nom' => 'Akpo',
@@ -94,6 +95,15 @@ class UserSeeder extends Seeder
                 'email' => 'leila.chercheur@example.com',
                 'password' => 'password123',
                 'role' => 'chercheur',
+            ],
+             // 1 chercheur
+             [
+                'nom' => 'DAGNIHO',
+                'prenom' => 'Maëlle',
+                'telephone' => '0100000010',
+                'email' => 'maelledagniho@gmail.com',
+                'password' => 'password123',
+                'role' => 'admin',
             ],
         ];
 
