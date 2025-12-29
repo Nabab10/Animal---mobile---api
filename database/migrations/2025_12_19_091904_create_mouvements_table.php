@@ -11,10 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('evenements', function (Blueprint $table) {
+        Schema::create('mouvements', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('boeuf_id')->constrained('boeufs')->onDelete('cascade');
-            $table->enum('type', ['Naissance', 'Vente', 'Achat', 'Mort', 'Abattage', 'Transfert', 'Autre'])->default('Autre');
+            $table->foreignId('bovin_id')->constrained('bovins')->onDelete('cascade');
+            $table->enum('type', ['Vente', 'Achat', 'Décès', 'Abattage', 'Transfert', 'Stock'])->default('Stock');
             $table->date('date');
             $table->text('description')->nullable();
             $table->timestamps();
@@ -26,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('evenements');
+        Schema::dropIfExists('mouvements');
     }
 };

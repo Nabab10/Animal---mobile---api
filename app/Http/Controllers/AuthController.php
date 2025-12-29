@@ -126,8 +126,6 @@ class AuthController extends Controller
                 $token = $user->createToken('Bovin API Token')->accessToken;
 
                 DB::commit();
-
-                // Charger les rôles de l'utilisateur
                 $user->load('roles');
 
                 return response()->json([

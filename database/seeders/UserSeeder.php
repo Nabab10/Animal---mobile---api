@@ -11,7 +11,6 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $users = [
-            // 1 admin
             [
                 'nom' => 'Support',
                 'prenom' => 'IT',
@@ -20,7 +19,7 @@ class UserSeeder extends Seeder
                 'password' => 'password123',
                 'role' => 'admin',
             ],
-            
+
             // 6 fermiers
             [
                 'nom' => 'Akpo',
@@ -96,8 +95,8 @@ class UserSeeder extends Seeder
                 'password' => 'password123',
                 'role' => 'chercheur',
             ],
-             // 1 chercheur
-             [
+            // 1 chercheur
+            [
                 'nom' => 'DAGNIHO',
                 'prenom' => 'Maëlle',
                 'telephone' => '0100000010',
@@ -105,6 +104,14 @@ class UserSeeder extends Seeder
                 'password' => 'password123',
                 'role' => 'admin',
             ],
+            [
+                'nom' => 'Gille',
+                'prenom' => 'ZINZOU',
+                'telephone' => '0700000011',
+                'email' => 'stagiaires@delcomgroup-tech.com',
+                'password' => 'password123',
+                'role' => 'fermier',
+            ]
         ];
 
         foreach ($users as $userData) {

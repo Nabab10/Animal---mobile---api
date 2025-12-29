@@ -26,6 +26,11 @@ Route::middleware('auth:api')->prefix('fermes')->group(function () {
     Route::patch('/{id}', [FermeController::class, 'update'])->name('api.fermes.update');
 });
 
+// Routes pour les bovins (protégées)
+Route::middleware('auth:api')->prefix('bovins')->group(function () {
+    Route::post('/', [BovinController::class, 'store'])->name('api.bovins.store');
+});
+
 Route::get('/test', function () {
     return response()->json([
         'message' => 'API OK',

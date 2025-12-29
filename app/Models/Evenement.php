@@ -10,7 +10,7 @@ class Evenement extends Model
     use HasFactory;
 
     protected $fillable = [
-        'boeuf_id',
+        'bovin_id',
         'type',
         'date',
         'description',

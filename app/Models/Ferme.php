@@ -17,6 +17,7 @@ class Ferme extends Model
         'departement',
         'latitude',
         'longitude',
+        'numero_identification'
     ];
 
     protected $casts = [
@@ -28,8 +29,18 @@ class Ferme extends Model
      * Relation avec l'utilisateur
      * Une ferme appartient à un utilisateur
      */
+    
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Relation avec les bovins
+     * Une ferme a plusieurs bovins
+     */
+    public function bovins()
+    {
+        return $this->hasMany(Bovin::class);
     }
 }
