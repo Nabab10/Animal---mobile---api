@@ -25,21 +25,29 @@ class BovinController extends Controller
 
             $query = Bovin::where('ferme_id', $fermeId);
 
-            // Si l'utilisateur est un fermier, vérifier qu'il possède la ferme
+         
             if (!$canViewAll) {
                 $query->whereHas('ferme', function ($q) use ($user) {
                     $q->where('user_id', $user->id);
                 });
             }
 
-            $bovins = $query->with('mouvements')
+            $perPage = $request->input('per_page', 10);
+            $page = $request->input('page', 1);
+
+            $bovins = $query->with(['mouvements', 'parent'])
                 ->orderBy('created_at', 'desc')
-                ->get();
+                ->paginate($perPage, ['*'], 'page', $page);
 
             return response()->json([
                 'success' => true,
-                'data' => $bovins,
-                'count' => $bovins->count(),
+                'data' => $bovins->items(),
+                'current_page' => $bovins->currentPage(),
+                'last_page' => $bovins->lastPage(),
+                'per_page' => $bovins->perPage(),
+                'total' => $bovins->total(),
+                'from' => $bovins->firstItem(),
+                'to' => $bovins->lastItem(),
             ], 200);
         } catch (Exception $e) {
             Log::error('Erreur lors de la récupération des bovins : ' . $e->getMessage());
@@ -55,6 +63,7 @@ class BovinController extends Controller
      */
     public function store(Request $request)
     {
+        Log::info('store', $request->all());
         $request->validate([
             'numero_identification' => 'required|string|max:255|unique:bovins,numero_identification',
             'nom' => 'nullable|string|max:255',

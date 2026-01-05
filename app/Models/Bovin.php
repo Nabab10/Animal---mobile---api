@@ -25,7 +25,7 @@ class Bovin extends Model
         'date_naissance' => 'date',
     ];
 
-    protected $appends = ['age_years', 'age_days', 'age_formatted'];
+    protected $appends = ['age_years', 'age_months', 'age_days', 'age_formatted'];
 
     /**
      * Calculer les années complètes de l'âge
@@ -39,7 +39,21 @@ class Bovin extends Model
     }
 
     /**
-     * Calculer les jours restants après les années complètes
+     * Calculer les mois restants après les années complètes
+     */
+    public function getAgeMonthsAttribute()
+    {
+        if (!$this->date_naissance) {
+            return 0;
+        }
+        $dateNaissance = Carbon::parse($this->date_naissance);
+        $annees = $dateNaissance->diffInYears(Carbon::now());
+        $dateAnniversaire = $dateNaissance->copy()->addYears($annees);
+        return (int) $dateAnniversaire->diffInMonths(Carbon::now());
+    }
+
+    /**
+     * Calculer les jours restants après les années et mois complets
      */
     public function getAgeDaysAttribute()
     {
@@ -49,24 +63,37 @@ class Bovin extends Model
         $dateNaissance = Carbon::parse($this->date_naissance);
         $annees = $dateNaissance->diffInYears(Carbon::now());
         $dateAnniversaire = $dateNaissance->copy()->addYears($annees);
-        return (int) $dateAnniversaire->diffInDays(Carbon::now());
+        $mois = $dateAnniversaire->diffInMonths(Carbon::now());
+        $dateAvecMois = $dateAnniversaire->copy()->addMonths($mois);
+        return (int) $dateAvecMois->diffInDays(Carbon::now());
     }
 
     /**
-     * Formater l'âge en format lisible (ex: "1 an 3 jours" ou "3 jours")
+     * Formater l'âge en format lisible (ex: "1 an 3 mois 5 jours", "7 mois 12 jours", "15 jours")
      */
     public function getAgeFormattedAttribute()
     {
         $years = $this->age_years;
+        $months = $this->age_months;
         $days = $this->age_days;
 
-        if ($years > 0 && $days > 0) {
-            return "{$years} an" . ($years > 1 ? 's' : '') . " {$days} jour" . ($days > 1 ? 's' : '');
-        } elseif ($years > 0) {
-            return "{$years} an" . ($years > 1 ? 's' : '');
-        } else {
-            return "{$days} jour" . ($days > 1 ? 's' : '');
+        $parts = [];
+
+        if ($years > 0) {
+            $parts[] = "{$years} an" . ($years > 1 ? 's' : '');
         }
+        if ($months > 0) {
+            $parts[] = "{$months} mois";
+        }
+        if ($days > 0) {
+            $parts[] = "{$days} jour" . ($days > 1 ? 's' : '');
+        }
+
+        if (empty($parts)) {
+            return "0 jour";
+        }
+
+        return implode(' ', $parts);
     }
 
     /**
