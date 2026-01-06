@@ -11,7 +11,7 @@ class Mouvement extends Model
 
     protected $fillable = [
         'bovin_id',
-        'type',
+        'nom',
         'date',
         'description',
     ];

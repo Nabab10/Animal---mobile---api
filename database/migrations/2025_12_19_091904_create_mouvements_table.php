@@ -13,8 +13,12 @@ return new class extends Migration
     {
         Schema::create('mouvements', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('bovin_id')->constrained('bovins')->onDelete('cascade');
-            $table->enum('type', ['Vente', 'Achat', 'Décès', 'Abattage', 'Transfert', 'Stock'])->default('Stock');
+            $table->foreignId('bovin_id');
+            $table->foreign('bovin_id')
+                ->references('id')
+                ->on('bovins')
+                ->onDelete('cascade');
+            $table->string('nom');
             $table->date('date');
             $table->text('description')->nullable();
             $table->timestamps();
