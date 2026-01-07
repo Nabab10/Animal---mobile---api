@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('traitements', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('bovin_id')
+                  ->constrained('bovins')
+                  ->onDelete('cascade');
+            $table->date('date_traitement');
+            $table->text('details')->nullable();
             $table->timestamps();
         });
     }
